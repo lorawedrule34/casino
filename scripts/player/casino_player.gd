@@ -11,6 +11,7 @@ var camera: Camera2D
 var player_sprite: Sprite2D
 var walk_animation_time := 0.0
 var is_walking := false
+var camera_quadrant := 0
 
 
 func _ready() -> void:
@@ -18,6 +19,8 @@ func _ready() -> void:
 	camera = Camera2D.new()
 	camera.name = "PlayerCamera"
 	camera.zoom = Vector2.ONE
+	camera.ignore_rotation = false
+	camera.enabled = true
 	add_child(camera)
 	camera.make_current()
 
@@ -91,4 +94,8 @@ func set_mobile_input(value: Vector2) -> void:
 
 
 func rotate_camera(direction: int) -> void:
-	camera.rotation = wrapf(camera.rotation + float(direction) * PI * 0.5, -TAU, TAU)
+	camera_quadrant = posmod(camera_quadrant + direction, 4)
+	camera.rotation = float(camera_quadrant) * PI * 0.5
+	camera.force_update_scroll()
+	camera.reset_smoothing()
+	print("WHITE CASINO: camera quadrant = ", camera_quadrant, " rotation = ", camera.rotation_degrees, " degrees")
