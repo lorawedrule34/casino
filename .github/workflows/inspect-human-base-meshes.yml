@@ -50,3 +50,5 @@ jobs:
             build/base_meshes/*
           if-no-files-found: error
           retention-days: 30
+
+# Re-run inspection with collection-level body renders.
