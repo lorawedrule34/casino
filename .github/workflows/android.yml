@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - prototype/foundation
+      - prototype/3d
   workflow_dispatch:
 
 permissions:
