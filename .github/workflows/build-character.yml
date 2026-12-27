@@ -27,16 +27,16 @@ jobs:
       - name: Generate character model
         run: |
           mkdir -p build/character
-          blender --background --python art/character/build_protagonist_v04_blockout.py 2>&1 | tee build/character/blender_v04.log
-          test -s build/character/white_casino_protagonist_v04_blockout.blend
-          test -s build/character/protagonist_v04_front.png
-          test -s build/character/protagonist_v04_side.png
-          test -s build/character/protagonist_v04_back.png
-          test -s build/character/protagonist_v04_threequarter.png
+          blender --background --python art/character/build_protagonist_v05_anatomy.py 2>&1 | tee build/character/blender_v05.log
+          test -s build/character/white_casino_protagonist_v05_anatomy_blockout.blend
+          test -s build/character/protagonist_v05_front.png
+          test -s build/character/protagonist_v05_side.png
+          test -s build/character/protagonist_v05_back.png
+          test -s build/character/protagonist_v05_threequarter.png
       - name: Upload editable model and previews
         uses: actions/upload-artifact@v4
         with:
-          name: WHITE-CASINO-Protagonist-3D-v04-blockout
+          name: WHITE-CASINO-Protagonist-3D-v05-anatomy
           path: |
             build/character/white_casino_protagonist_v04_blockout.blend
             build/character/protagonist_v04_*.png
