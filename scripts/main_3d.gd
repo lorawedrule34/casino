@@ -12,7 +12,7 @@ func _ready() -> void:
 
 	var player := CasinoPlayer3D.new()
 	player.name = "Player"
-	player.position = Vector3(0.0, 0.1, 2.0)
+	player.position = Vector3(0.0, 0.0, 2.0)
 	add_child(player)
 
 	var controls := MobileControls3D.new()
