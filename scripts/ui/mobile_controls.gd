@@ -2,20 +2,24 @@ extends CanvasLayer
 class_name MobileControls
 
 signal movement_changed(value: Vector2)
-signal rotate_requested(direction: int)
+signal camera_dragged(delta_x: float)
 signal interact_requested
 
 const SETTINGS_PATH := "user://white_casino_controls.cfg"
 
 var root_control: Control
 var joystick: CasinoVirtualJoystick
+var camera_drag_area: CameraDragArea
 var settings_panel: PanelContainer
 var size_slider: HSlider
 var size_value_label: Label
+var sensitivity_slider: HSlider
+var sensitivity_value_label: Label
 var position_button: Button
 var action_buttons: Array[Button] = []
 var joystick_scale := 1.0
 var joystick_on_left := true
+var camera_sensitivity := 0.008
 
 
 class CasinoVirtualJoystick extends Control:
@@ -80,6 +84,34 @@ class CasinoVirtualJoystick extends Control:
 		queue_redraw()
 
 
+class CameraDragArea extends Control:
+	signal dragged(delta_x: float)
+
+	var active_touch := -1
+	var mouse_active := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventScreenTouch:
+			if event.pressed and active_touch == -1:
+				active_touch = event.index
+				accept_event()
+			elif not event.pressed and event.index == active_touch:
+				active_touch = -1
+				accept_event()
+		elif event is InputEventScreenDrag and event.index == active_touch:
+				dragged.emit(event.relative.x)
+				accept_event()
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			mouse_active = event.pressed
+			accept_event()
+		elif event is InputEventMouseMotion and mouse_active:
+			dragged.emit(event.relative.x)
+			accept_event()
+
+
 func _ready() -> void:
 	root_control = Control.new()
 	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -97,6 +129,7 @@ func _ready() -> void:
 		return
 
 	_load_settings()
+	_create_camera_drag_area()
 	_create_joystick()
 	_create_action_buttons()
 	_create_settings_menu()
@@ -107,13 +140,40 @@ func _load_settings() -> void:
 	if config.load(SETTINGS_PATH) == OK:
 		joystick_scale = clampf(float(config.get_value("controls", "joystick_scale", 1.0)), 0.75, 1.5)
 		joystick_on_left = bool(config.get_value("controls", "joystick_on_left", true))
+		camera_sensitivity = clampf(float(config.get_value("controls", "camera_sensitivity", 0.008)), 0.003, 0.02)
 
 
 func _save_settings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("controls", "joystick_scale", joystick_scale)
 	config.set_value("controls", "joystick_on_left", joystick_on_left)
+	config.set_value("controls", "camera_sensitivity", camera_sensitivity)
 	config.save(SETTINGS_PATH)
+
+
+func _create_camera_drag_area() -> void:
+	camera_drag_area = CameraDragArea.new()
+	camera_drag_area.name = "CameraDragArea"
+	camera_drag_area.dragged.connect(_on_camera_dragged)
+	root_control.add_child(camera_drag_area)
+	_apply_camera_drag_layout()
+
+
+func _apply_camera_drag_layout() -> void:
+	if camera_drag_area == null:
+		return
+	camera_drag_area.anchor_top = 0.0
+	camera_drag_area.anchor_bottom = 1.0
+	camera_drag_area.offset_top = 0.0
+	camera_drag_area.offset_bottom = 0.0
+	if joystick_on_left:
+		camera_drag_area.anchor_left = 0.52
+		camera_drag_area.anchor_right = 1.0
+	else:
+		camera_drag_area.anchor_left = 0.0
+		camera_drag_area.anchor_right = 0.48
+	camera_drag_area.offset_left = 0.0
+	camera_drag_area.offset_right = 0.0
 
 
 func _create_joystick() -> void:
@@ -152,13 +212,9 @@ func _create_action_buttons() -> void:
 		old_button.queue_free()
 	action_buttons.clear()
 	if joystick_on_left:
-		_make_action_button("↶", Vector2(-154.0, -126.0), true, func(): rotate_requested.emit(-1))
-		_make_action_button("↷", Vector2(-82.0, -126.0), true, func(): rotate_requested.emit(1))
-		_make_action_button("E", Vector2(-118.0, -198.0), true, func(): interact_requested.emit())
+		_make_action_button("E", Vector2(-118.0, -126.0), true, func(): interact_requested.emit())
 	else:
-		_make_action_button("↶", Vector2(24.0, -126.0), false, func(): rotate_requested.emit(-1))
-		_make_action_button("↷", Vector2(96.0, -126.0), false, func(): rotate_requested.emit(1))
-		_make_action_button("E", Vector2(60.0, -198.0), false, func(): interact_requested.emit())
+		_make_action_button("E", Vector2(60.0, -126.0), false, func(): interact_requested.emit())
 
 
 func _make_action_button(label_text: String, offset: Vector2, right_anchor: bool, action: Callable) -> void:
@@ -206,13 +262,13 @@ func _create_settings_menu() -> void:
 	settings_panel.offset_left = -330.0
 	settings_panel.offset_right = -22.0
 	settings_panel.offset_top = 90.0
-	settings_panel.offset_bottom = 310.0
+	settings_panel.offset_bottom = 360.0
 	settings_panel.visible = false
 	settings_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root_control.add_child(settings_panel)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 10)
+	layout.add_theme_constant_override("separation", 8)
 	settings_panel.add_child(layout)
 
 	var heading := Label.new()
@@ -242,6 +298,23 @@ func _create_settings_menu() -> void:
 	position_button.pressed.connect(_toggle_joystick_side)
 	layout.add_child(position_button)
 
+	var sensitivity_label := Label.new()
+	sensitivity_label.text = "Чувствительность камеры"
+	layout.add_child(sensitivity_label)
+
+	sensitivity_slider = HSlider.new()
+	sensitivity_slider.min_value = 0.003
+	sensitivity_slider.max_value = 0.02
+	sensitivity_slider.step = 0.001
+	sensitivity_slider.value = camera_sensitivity
+	sensitivity_slider.custom_minimum_size = Vector2(240.0, 28.0)
+	sensitivity_slider.value_changed.connect(_on_camera_sensitivity_changed)
+	layout.add_child(sensitivity_slider)
+
+	sensitivity_value_label = Label.new()
+	layout.add_child(sensitivity_value_label)
+	_update_sensitivity_label(camera_sensitivity)
+
 	var close_button := Button.new()
 	close_button.text = "Закрыть"
 	close_button.pressed.connect(_toggle_settings)
@@ -268,8 +341,24 @@ func _toggle_joystick_side() -> void:
 	joystick_on_left = not joystick_on_left
 	position_button.text = "Сторона стика: слева" if joystick_on_left else "Сторона стика: справа"
 	_apply_joystick_layout()
+	_apply_camera_drag_layout()
 	_create_action_buttons()
 	_save_settings()
+
+
+func _on_camera_sensitivity_changed(value: float) -> void:
+	camera_sensitivity = value
+	_update_sensitivity_label(value)
+	_save_settings()
+
+
+func _update_sensitivity_label(value: float) -> void:
+	if sensitivity_value_label != null:
+		sensitivity_value_label.text = "%.3f" % value
+
+
+func _on_camera_dragged(delta_x: float) -> void:
+	camera_dragged.emit(delta_x * camera_sensitivity)
 
 
 func _on_joystick_value_changed(value: Vector2) -> void:
