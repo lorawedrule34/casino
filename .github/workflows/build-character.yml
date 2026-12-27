@@ -14,33 +14,31 @@ permissions:
 
 jobs:
   build-character:
-    name: Generate Blender model and GLB
+    name: Generate Blender model and previews
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
       - name: Install Blender
         run: |
           sudo apt-get update
           sudo apt-get install -y blender libegl1 libgl1 python3-numpy
           blender --version
-
       - name: Generate character model
         run: |
           mkdir -p build/character
-          blender --background --python art/character/build_protagonist_v02.py 2>&1 | tee build/character/blender_v02.log
-          test -s build/character/white_casino_protagonist_v02.blend
-          test -s build/character/protagonist_preview_v02.png
-          ls -lh build/character/
-
-      - name: Upload editable model, game asset and preview
+          blender --background --python art/character/build_protagonist_v03.py 2>&1 | tee build/character/blender_v03.log
+          test -s build/character/white_casino_protagonist_v03.blend
+          test -s build/character/protagonist_v03_threequarter.png
+          test -s build/character/protagonist_v03_front.png
+          test -s build/character/protagonist_v03_profile.png
+      - name: Upload editable model and previews
         uses: actions/upload-artifact@v4
         with:
-          name: WHITE-CASINO-Protagonist-3D-v02
+          name: WHITE-CASINO-Protagonist-3D-v03
           path: |
-            build/character/white_casino_protagonist_v02.blend
-            build/character/protagonist_preview_v02.png
-            build/character/blender_v02.log
+            build/character/white_casino_protagonist_v03.blend
+            build/character/protagonist_v03_*.png
+            build/character/blender_v03.log
           if-no-files-found: error
           retention-days: 30
