@@ -37,13 +37,13 @@ jobs:
         run: |
           mkdir -p build/protagonist_base
           blender --background "/tmp/human-base-meshes/human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend" --python art/character/build_selected_base_mesh.py 2>&1 | tee build/protagonist_base/blender.log
-          test -s build/protagonist_base/white_casino_base_male_stylized.blend
-          test -s build/protagonist_base/white_casino_base_male_stylized.glb
-          test -s build/protagonist_base/base_front.png
-          test -s build/protagonist_base/base_mesh_report.json
+          test -s build/protagonist_base/white_casino_base_male_slim_v02.blend
+          test -s build/protagonist_base/white_casino_base_male_slim_v02.glb
+          test -s build/protagonist_base/slim_front.png
+          test -s build/protagonist_base/slim_base_report.json
       - uses: actions/upload-artifact@v4
         with:
-          name: WHITE-CASINO-Protagonist-Base-Mesh-v01
+          name: WHITE-CASINO-Protagonist-Base-Mesh-v02-slim
           path: build/protagonist_base/*
           if-no-files-found: error
           retention-days: 30
