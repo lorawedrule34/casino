@@ -1,11 +1,14 @@
 extends Node2D
 class_name CasinoPlayer
 
+const PLAYER_TEXTURE: Texture2D = preload("res://assets/sprites/player/player_test.png")
+
 var room
 var logical_position := Vector2(9.0, 7.0)
 var move_speed := 4.2
 var mobile_input := Vector2.ZERO
 var camera: Camera2D
+var player_sprite: Sprite2D
 
 
 func _ready() -> void:
@@ -15,7 +18,14 @@ func _ready() -> void:
 	camera.zoom = Vector2.ONE
 	add_child(camera)
 	camera.make_current()
-	queue_redraw()
+
+	player_sprite = Sprite2D.new()
+	player_sprite.name = "PlayerSprite"
+	player_sprite.texture = PLAYER_TEXTURE
+	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	player_sprite.position = Vector2(0.0, -36.0)
+	player_sprite.centered = true
+	add_child(player_sprite)
 
 
 func _process(delta: float) -> void:
@@ -33,7 +43,6 @@ func _process(delta: float) -> void:
 	if screen_direction.length() > 1.0:
 		screen_direction = screen_direction.normalized()
 
-	# Keep movement relative to the camera after the player rotates the view.
 	screen_direction = screen_direction.rotated(camera.rotation)
 	var logical_direction := Vector2(
 		0.5 * (screen_direction.x / 32.0 + screen_direction.y / 16.0),
@@ -56,7 +65,6 @@ func _move_in_world(motion: Vector2) -> void:
 		logical_position = candidate
 		return
 
-	# Simple axis sliding keeps movement from sticking on furniture corners.
 	var candidate_x := Vector2(candidate.x, logical_position.y)
 	var candidate_y := Vector2(logical_position.x, candidate.y)
 	if not room.is_blocked(candidate_x):
@@ -71,21 +79,3 @@ func set_mobile_input(value: Vector2) -> void:
 
 func rotate_camera(direction: int) -> void:
 	camera.rotation = wrapf(camera.rotation + float(direction) * PI * 0.5, -TAU, TAU)
-
-
-func _draw() -> void:
-	# Temporary character silhouette. It will be replaced by an animated sprite.
-	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(-13.0, 0.0),
-			Vector2(0.0, -7.0),
-			Vector2(13.0, 0.0),
-			Vector2(0.0, 7.0)
-		]),
-		Color(0.0, 0.0, 0.0, 0.35)
-	)
-	draw_rect(Rect2(-8.0, -31.0, 16.0, 25.0), Color("#29242a"))
-	draw_rect(Rect2(-7.0, -43.0, 14.0, 14.0), Color("#c59a79"))
-	draw_rect(Rect2(-8.0, -46.0, 16.0, 7.0), Color("#211b22"))
-	draw_rect(Rect2(-7.0, -9.0, 5.0, 8.0), Color("#8d6a53"))
-	draw_rect(Rect2(2.0, -9.0, 5.0, 8.0), Color("#8d6a53"))
