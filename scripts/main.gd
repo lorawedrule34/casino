@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_child(controls)
 
 	controls.movement_changed.connect(player.set_mobile_input)
-	controls.rotate_requested.connect(player.rotate_camera)
+	controls.camera_dragged.connect(player.rotate_camera_by)
 	controls.interact_requested.connect(_on_interact)
 
 
