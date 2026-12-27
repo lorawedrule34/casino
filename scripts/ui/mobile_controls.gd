@@ -6,7 +6,7 @@ signal rotate_requested(direction: int)
 signal interact_requested
 
 
-class VirtualJoystick extends Control:
+class CasinoVirtualJoystick extends Control:
 	signal value_changed(value: Vector2)
 
 	const OUTER_RADIUS := 66.0
@@ -82,7 +82,7 @@ func _ready() -> void:
 	if not (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()):
 		return
 
-	var joystick := VirtualJoystick.new()
+	var joystick := CasinoVirtualJoystick.new()
 	joystick.name = "MovementJoystick"
 	joystick.anchor_left = 0.0
 	joystick.anchor_right = 0.0
