@@ -88,33 +88,57 @@ for name, loc, energy, size in [
     data.size = size
     aim(light, (0, 0, 1))
 
-# Keep previews focused on recognizable human base-body assets.
-keywords = ("stylized_body_male", "primitive_body_male_stylized", "realistic_body_male",
-            "stylized_body_female", "primitive_body_female_stylized", "realistic_body_female")
-candidates = [o for o in bpy.data.objects if o.type == "MESH" and any(k in o.name.lower() for k in keywords)]
-if not candidates:
-    candidates = [o for o in bpy.data.objects if o.type == "MESH"]
+# Render complete body collections, including all nested component collections.
+def collect_meshes(collection):
+    found = set(o for o in collection.objects if o.type == "MESH")
+    for child in collection.children:
+        found.update(collect_meshes(child))
+    return found
 
-for index, obj in enumerate(candidates[:12]):
-    # Hide every other mesh, preserving non-mesh studio objects.
-    mesh_objects = [o for o in bpy.data.objects if o.type == "MESH"]
+targets = [
+    "Body Male - Stylized",
+    "Body Male - Realistic",
+    "Body Male - Primitve (Stylized)",
+    "Body Male - Primitve (Realistic)",
+    "Body Female - Stylized",
+    "Body Female - Realistic",
+    "Body Female - Primitive (Stylized)",
+    "Body Female - Primitve (Realistic)",
+]
+mesh_objects = [o for o in bpy.data.objects if o.type == "MESH"]
+
+for index, target_name in enumerate(targets):
+    collection = bpy.data.collections.get(target_name)
+    if collection is None:
+        print("SKIP_MISSING_COLLECTION", target_name)
+        continue
+    visible = collect_meshes(collection)
+    if not visible:
+        print("SKIP_EMPTY_COLLECTION", target_name)
+        continue
+
     for other in mesh_objects:
-        other.hide_render = (other != obj)
+        other.hide_render = (other not in visible)
     bpy.context.view_layer.update()
 
-    bounds = obj_bounds(obj)
-    center = [(bounds["min"][i] + bounds["max"][i]) / 2 for i in range(3)]
-    extent = [bounds["max"][i] - bounds["min"][i] for i in range(3)]
+    points = []
+    for obj in visible:
+        points.extend([obj.matrix_world @ Vector(corner) for corner in obj.bound_box])
+    mins = [min(p[i] for p in points) for i in range(3)]
+    maxs = [max(p[i] for p in points) for i in range(3)]
+    center = [(mins[i] + maxs[i]) / 2 for i in range(3)]
+    extent = [maxs[i] - mins[i] for i in range(3)]
     span = max(extent) or 1.0
+
     cam.location = (center[0] + span * 2.8, center[1] - span * 3.8, center[2] + span * 1.8)
     aim(cam, center)
     cam.data.ortho_scale = span * 1.65
-    scene.render.filepath = os.path.join(OUT, f"mesh_{index:02d}_{obj.name.replace('/', '_').replace(' ', '_')}.png")
+    safe_name = target_name.lower().replace(" ", "_").replace("/", "_")
+    scene.render.filepath = os.path.join(OUT, f"body_{index:02d}_{safe_name}.png")
     bpy.ops.render.render(write_still=True)
-    print("RENDERED", scene.render.filepath)
+    print("RENDERED_COLLECTION", target_name, "mesh_count=", len(visible), "path=", scene.render.filepath)
 
-for obj in bpy.data.objects:
-    if obj.type == "MESH":
-        obj.hide_render = False
+for obj in mesh_objects:
+    obj.hide_render = False
 
-print("BASE_MESH_INSPECTION_OK", len(objects), "mesh objects", len(candidates), "candidates rendered")
+print("BASE_MESH_INSPECTION_OK", len(objects), "mesh objects; collection renders completed")
