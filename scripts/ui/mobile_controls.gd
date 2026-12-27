@@ -13,6 +13,7 @@ var settings_panel: PanelContainer
 var size_slider: HSlider
 var size_value_label: Label
 var position_button: Button
+var action_buttons: Array[Button] = []
 var joystick_scale := 1.0
 var joystick_on_left := true
 
@@ -147,6 +148,9 @@ func _apply_joystick_layout() -> void:
 
 
 func _create_action_buttons() -> void:
+	for old_button in action_buttons:
+		old_button.queue_free()
+	action_buttons.clear()
 	if joystick_on_left:
 		_make_action_button("↶", Vector2(-154.0, -126.0), true, func(): rotate_requested.emit(-1))
 		_make_action_button("↷", Vector2(-82.0, -126.0), true, func(): rotate_requested.emit(1))
@@ -165,6 +169,7 @@ func _make_action_button(label_text: String, offset: Vector2, right_anchor: bool
 	_set_button_rect(button, offset, right_anchor)
 	button.pressed.connect(action)
 	root_control.add_child(button)
+	action_buttons.append(button)
 
 
 func _set_button_rect(button: Button, offset: Vector2, right_anchor: bool) -> void:
