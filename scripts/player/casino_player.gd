@@ -1,7 +1,7 @@
 extends Node2D
 class_name CasinoPlayer
 
-var room: Node2D
+var room
 var logical_position := Vector2(9.0, 7.0)
 var move_speed := 4.2
 var mobile_input := Vector2.ZERO
