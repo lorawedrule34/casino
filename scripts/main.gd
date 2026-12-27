@@ -4,7 +4,7 @@ const CasinoRoom = preload("res://scripts/world/casino_room.gd")
 const CasinoPlayer = preload("res://scripts/player/casino_player.gd")
 const MobileControls = preload("res://scripts/ui/mobile_controls.gd")
 
-var player: Node2D
+var player
 
 
 func _ready() -> void:
@@ -28,7 +28,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 
 	match event.keycode:
