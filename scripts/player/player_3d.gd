@@ -84,11 +84,11 @@ func _build_camera() -> void:
 
 	camera = Camera3D.new()
 	camera.name = "OrbitCamera"
-	camera.position = Vector3(0.0, 5.2, 8.0)
+	camera.position = Vector3(0.0, 4.2, 8.0)
+	camera.rotation_degrees = Vector3(-25.0, 0.0, 0.0)
 	camera.fov = 48.0
 	camera.current = true
 	camera_pivot.add_child(camera)
-	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 
 
 func set_move_input(value: Vector2) -> void:
