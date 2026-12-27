@@ -1,0 +1,48 @@
+name: Build 3D Protagonist Asset
+
+on:
+  push:
+    branches:
+      - prototype/3d
+    paths:
+      - "art/character/**"
+      - ".github/workflows/build-character.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-character:
+    name: Generate Blender model and GLB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Generate character model
+        run: |
+          mkdir -p build/character
+          blender --background --python art/character/build_protagonist.py 2>&1 | tee build/character/blender.log
+          test -s build/character/white_casino_protagonist.blend
+          test -s build/character/white_casino_protagonist.glb
+          test -s build/character/protagonist_preview.png
+          ls -lh build/character/
+
+      - name: Upload editable model, game asset and preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: WHITE-CASINO-Protagonist-3D-v01
+          path: |
+            build/character/white_casino_protagonist.blend
+            build/character/white_casino_protagonist.glb
+            build/character/protagonist_preview.png
+            build/character/blender.log
+          if-no-files-found: error
+          retention-days: 30
