@@ -1,0 +1,52 @@
+name: Inspect Blender Human Base Meshes
+
+on:
+  push:
+    branches:
+      - prototype/3d
+    paths:
+      - "art/character/inspect_human_base_meshes.py"
+      - ".github/workflows/inspect-human-base-meshes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: Open base mesh library and render inventory
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+      - name: Install runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip xz-utils libegl1 libgl1 libx11-6 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libice6 libdbus-1-3 libfontconfig1 libfreetype6
+      - name: Install Blender 4.5.18 LTS
+        run: |
+          BLENDER_VERSION="4.5.18"
+          curl -fL "https://download.blender.org/release/Blender4.5/blender-${BLENDER_VERSION}-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          tar -xJf /tmp/blender.tar.xz -C /opt
+          BLENDER_DIR="/opt/blender-${BLENDER_VERSION}-linux-x64"
+          echo "${BLENDER_DIR}" >> "$GITHUB_PATH"
+          "${BLENDER_DIR}/blender" --version
+      - name: Download official Human Base Meshes bundle
+        run: |
+          URL="https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip"
+          curl --retry 3 --retry-delay 2 -fL "$URL" -o /tmp/human-base-meshes.zip
+          unzip -q /tmp/human-base-meshes.zip -d /tmp/human-base-meshes
+          test -s /tmp/human-base-meshes/human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend
+      - name: Inspect library and render candidate meshes
+        run: |
+          mkdir -p build/base_meshes
+          blender --background "/tmp/human-base-meshes/human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend" --python art/character/inspect_human_base_meshes.py 2>&1 | tee build/base_meshes/inspection.log
+          test -s build/base_meshes/inventory.json
+      - name: Upload inspection results
+        uses: actions/upload-artifact@v4
+        with:
+          name: WHITE-CASINO-Human-Base-Meshes-Inspection
+          path: |
+            build/base_meshes/*
+          if-no-files-found: error
+          retention-days: 30
