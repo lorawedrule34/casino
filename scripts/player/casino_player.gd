@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	if screen_direction.length() > 1.0:
 		screen_direction = screen_direction.normalized()
 
-	screen_direction = screen_direction.rotated(camera.rotation)
+	screen_direction = screen_direction.rotated(-camera.rotation)
 	var logical_direction := Vector2(
 		0.5 * (screen_direction.x / 32.0 + screen_direction.y / 16.0),
 		0.5 * (screen_direction.y / 16.0 - screen_direction.x / 32.0)
