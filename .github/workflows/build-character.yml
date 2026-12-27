@@ -38,8 +38,8 @@ jobs:
         with:
           name: WHITE-CASINO-Protagonist-3D-v05-anatomy
           path: |
-            build/character/white_casino_protagonist_v04_blockout.blend
-            build/character/protagonist_v04_*.png
-            build/character/blender_v04.log
+            build/character/white_casino_protagonist_v05_anatomy_blockout.blend
+            build/character/protagonist_v05_*.png
+            build/character/blender_v05.log
           if-no-files-found: error
           retention-days: 30
