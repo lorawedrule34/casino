@@ -1,7 +1,7 @@
 extends Node2D
 class_name CasinoPlayer
 
-const PLAYER_TEXTURE: Texture2D = preload("res://assets/sprites/player/player_test.png")
+const WALK_TEXTURE: Texture2D = preload("res://assets/sprites/player/player_walk.png")
 
 var room
 var logical_position := Vector2(9.0, 7.0)
@@ -9,6 +9,7 @@ var move_speed := 4.2
 var mobile_input := Vector2.ZERO
 var camera: Camera2D
 var player_sprite: Sprite2D
+var walk_animation_time := 0.0
 
 
 func _ready() -> void:
@@ -21,7 +22,9 @@ func _ready() -> void:
 
 	player_sprite = Sprite2D.new()
 	player_sprite.name = "PlayerSprite"
-	player_sprite.texture = PLAYER_TEXTURE
+	player_sprite.texture = WALK_TEXTURE
+	player_sprite.hframes = 4
+	player_sprite.frame = 1
 	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	player_sprite.position = Vector2(0.0, -36.0)
 	player_sprite.centered = true
@@ -51,6 +54,11 @@ func _process(delta: float) -> void:
 
 	if logical_direction.length_squared() > 0.001:
 		_move_in_world(logical_direction * move_speed * delta)
+		walk_animation_time += delta
+		player_sprite.frame = int(walk_animation_time * 9.0) % 4
+	else:
+		walk_animation_time = 0.0
+		player_sprite.frame = 1
 
 	if room != null:
 		global_position = room.to_global(room.world_to_screen(logical_position))
