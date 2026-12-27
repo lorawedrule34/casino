@@ -110,53 +110,60 @@ def curve_obj(name, points, radius, material, bone_name, resolution=3):
     ob=bpy.context.object
     return bind(ob,bone_name,material)
 
-# Main robe: shaped, flared silhouette with a raised collar.
-rings=[(0.52,0.43,0.31),(0.68,0.39,0.27),(1.05,0.30,0.22),(1.30,0.29,0.20),(1.40,0.24,0.18)]
-verts=[]; faces=[]; n=12
-for z,rx,ry in rings:
+# Main silhouette: long, layered poncho-coat with an asymmetric hem.
+# A low-poly custom shell replaces the primitive barrel used in the blockout.
+rings=[(0.48,0.31,0.22),(0.62,0.39,0.25),(0.88,0.43,0.27),(1.18,0.36,0.235),(1.38,0.30,0.205),(1.48,0.25,0.18)]
+verts=[]; faces=[]; n=16
+for j,(z,rx,ry) in enumerate(rings):
     for i in range(n):
-        a=2*math.pi*i/n
-        verts.append((math.cos(a)*rx,math.sin(a)*ry,z))
+        ang=2*math.pi*i/n
+        hem_drop=0.07 if j<2 and i in (0,1,7,8,9) else 0.0
+        verts.append((math.cos(ang)*rx,math.sin(ang)*ry,z-hem_drop))
 for j in range(len(rings)-1):
     for i in range(n):
-        a=j*n+i; b=j*n+(i+1)%n
-        faces.append((a,b,b+n,a+n))
+        q=j*n+i; qn=j*n+(i+1)%n
+        faces.append((q,qn,qn+n,q+n))
 faces.append(tuple(range(n-1,-1,-1)))
-me=bpy.data.meshes.new("Tailored robe mesh"); me.from_pydata(verts,[],faces); me.materials.append(INK); me.update()
-robe=bpy.data.objects.new("Oversized high collar robe",me); bpy.context.collection.objects.link(robe)
-for p in me.polygons: p.use_smooth=False
+me=bpy.data.meshes.new("Long layered coat shell"); me.from_pydata(verts,[],faces); me.materials.append(INK); me.update()
+robe=bpy.data.objects.new("Long asymmetric poncho coat",me); bpy.context.collection.objects.link(robe)
 bind(robe,"spine",None)
-# Outer asymmetric hanging panels.
-cube("Left hanging robe panel",(-0.27,-0.03,0.61),(0.25,0.08,0.72),CLOTH,"spine",0.018)
-cube("Right hanging robe panel",(0.27,-0.03,0.61),(0.25,0.08,0.72),CLOTH,"spine",0.018)
-# Collar and small insignia.
-cube("Tall collar", (0,-0.205,1.39),(0.54,0.16,0.34),INK,"neck",0.035)
-cube("Collar inner edge",(0,-0.292,1.38),(0.32,0.018,0.035),EDGE,"neck",0.004)
-# Minimal graphic symbol on chest.
-for i,ang in enumerate([-0.5,0.0,0.5]):
-    ob=cube("Chest insignia %02d"%i,(0.08+i*0.055,-0.224,1.19-i*0.055),(0.025,0.012,0.11),PAPER,"spine",0.003)
-    ob.rotation_euler[1]=ang
-uv("Insignia dot",(0.19,-0.235,1.08),(0.018,0.012,0.018),PAPER,"spine",8,6)
 
-# Slim legs and strapped boots.
+# Inner front opening and long side panels create layered cloth rather than a box tunic.
+cube("Inner chest panel",(0,-0.226,1.12),(0.22,0.025,0.58),CLOTH,"spine",0.018)
 for side,sign in [("L",-1),("R",1)]:
-    x=0.15*sign
-    tapered("Narrow trouser "+side,(x,0,0.22),(x,0,0.72),0.095,0.115,INK,"thigh."+side)
-    tapered("Boot "+side,(x,-0.055,0.06),(x,0,0.23),0.12,0.10,CLOTH,"foot."+side)
-    cube("Boot cuff "+side,(x,-0.005,0.22),(0.23,0.23,0.07),EDGE,"shin."+side,0.012)
-    cube("Boot strap "+side,(x,-0.126,0.22),(0.17,0.018,0.035),METAL,"shin."+side,0.004)
+    panel=cube("Long coat side panel "+side,(0.28*sign,-0.018,0.72),(0.16,0.035,0.78),CLOTH,"spine",0.025)
+    panel.rotation_euler[1]=sign*0.035
 
-# Arms, oversized sleeves, wrapped wrists and delicate hands.
+# Tall sculpted collar: front bib and side wings, framing but not swallowing the face.
+cube("High collar front",(0,-0.245,1.43),(0.43,0.10,0.31),INK,"neck",0.035)
+cube("High collar side L",(-0.205,-0.105,1.40),(0.10,0.22,0.27),INK,"neck",0.025)
+cube("High collar side R",(0.205,-0.105,1.40),(0.10,0.22,0.27),INK,"neck",0.025)
+# Small embroidered insignia from the approved sheet.
+for i,ang in enumerate([-0.42,0.0,0.42]):
+    mark=cube("Chest insignia %02d"%i,(0.105+i*0.045,-0.284,1.30-i*0.045),(0.022,0.008,0.085),PAPER,"neck",0.002)
+    mark.rotation_euler[1]=ang
+uv("Insignia ring",(0.22,-0.289,1.20),(0.018,0.008,0.018),PAPER,"neck",8,6)
+
+# Narrow legs and tall strapped boots; keep the silhouette elongated.
 for side,sign in [("L",-1),("R",1)]:
-    shoulder=(0.27*sign,0,1.31); elbow=(0.47*sign,-0.01,1.02); wrist=(0.54*sign,-0.02,0.78)
-    tapered("Wide sleeve "+side,elbow,shoulder,0.17,0.21,INK,"upper_arm."+side,10)
-    tapered("Narrow forearm "+side,wrist,elbow,0.075,0.12,CLOTH,"lower_arm."+side,8)
-    cube("Wrist wrap "+side,(0.54*sign,-0.02,0.79),(0.17,0.17,0.07),PAPER,"hand."+side,0.01)
-    uv("Palm "+side,(0.56*sign,-0.025,0.68),(0.085,0.055,0.10),SKIN,"hand."+side,12,8)
+    x=0.135*sign
+    tapered("Slim trouser "+side,(x,0,0.12),(x,0,0.58),0.065,0.075,INK,"thigh."+side,8)
+    tapered("Tall boot "+side,(x,-0.045,0.045),(x,0,0.22),0.085,0.075,CLOTH,"foot."+side,8)
+    for z in (0.22,0.34,0.46):
+        strap=cube("Boot strap "+side+" "+str(z),(x,-0.079,z),(0.15,0.025,0.035),EDGE,"shin."+side,0.006)
+        cube("Boot buckle "+side+" "+str(z),(x,-0.096,z),(0.035,0.012,0.025),METAL,"shin."+side,0.003)
+
+# Wide hanging sleeves taper toward delicate hands; avoid oversized rectangular arms.
+for side,sign in [("L",-1),("R",1)]:
+    shoulder=(0.24*sign,0,1.34); elbow=(0.39*sign,-0.015,0.99); wrist=(0.43*sign,-0.035,0.70)
+    tapered("Voluminous coat sleeve "+side,elbow,shoulder,0.145,0.19,INK,"upper_arm."+side,10)
+    tapered("Narrow cuff sleeve "+side,wrist,elbow,0.085,0.12,CLOTH,"lower_arm."+side,8)
+    tapered("Pale wrist wrap "+side,(0.43*sign,-0.035,0.70),(0.43*sign,-0.035,0.64),0.09,0.085,PAPER,"hand."+side,8)
+    uv("Palm "+side,(0.43*sign,-0.045,0.57),(0.065,0.045,0.085),SKIN,"hand."+side,12,8)
     for k in range(4):
-        fx=(0.56*sign)+(k-1.5)*0.036
-        tapered("Finger %s %d"%(side,k),(fx,-0.04,0.64),(fx,-0.055,0.57+(0.015 if k in [1,2] else 0)),0.018,0.012,SKIN,"hand."+side,6)
-    tapered("Thumb "+side,(0.49*sign,-0.04,0.69),(0.46*sign,-0.07,0.63),0.025,0.015,SKIN,"hand."+side,6)
+        fx=0.43*sign+(k-1.5)*0.028
+        tapered("Finger %s %d"%(side,k),(fx,-0.055,0.53),(fx,-0.065,0.44+(0.012 if k in [1,2] else 0)),0.013,0.009,SKIN,"hand."+side,6)
+    tapered("Thumb "+side,(0.37*sign,-0.05,0.58),(0.34*sign,-0.075,0.51),0.019,0.012,SKIN,"hand."+side,6)
 
 # Neck and softly tapered face; lower jaw narrower than temples.
 uv("Neck",(0,0,1.49),(0.105,0.105,0.17),SKIN,"neck",12,8)
@@ -173,30 +180,35 @@ for side,sign in [("L",-1),("R",1)]:
     uv("Pupil "+side,(0.085*sign,-0.218,1.756),(0.018,0.012,0.028),PUPIL,"head",12,8)
     uv("Eye glint "+side,(0.085*sign-0.012,-0.229,1.77),(0.008,0.006,0.009),PAPER,"head",8,6)
 
-# Hair cap and many tapered, separated locks around the face.
-uv("Hair crown",(0,0.015,1.94),(0.235,0.205,0.13),HAIR,"head",16,10)
-for i in range(11):
-    x=-0.20+i*0.04
-    y=-0.16-(0.025 if i%2 else 0)
-    z=1.94+0.02*math.sin(i*1.7)
-    endz=1.76-0.08*(i%3)
-    curve_obj("Fringe strand %02d"%i,[(x*0.45,y,z),(x,y-0.035,1.88),(x*1.08,y-0.025,endz)],0.025 if i%3 else 0.032,HAIR_HI if i%4==0 else HAIR,"head")
+# Long, messy blue-black hair: layered locks frame the face and reach the shoulders.
+uv("Hair crown",(0,0.012,1.955),(0.235,0.205,0.145),HAIR,"head",20,12)
+# Uneven fringe, with thin tapered strands rather than thick uniform tubes.
+for i in range(13):
+    x=-0.205+i*0.034
+    y=-0.165-(0.018 if i%2 else 0)
+    z=1.99+0.012*math.sin(i*1.7)
+    endz=1.72-0.045*(i%4)
+    curve_obj("Fine fringe %02d"%i,[(x*0.38,y,z),(x,y-0.045,1.88),(x*1.12,y-0.025,endz)],0.012 if i%3 else 0.018,HAIR_HI if i%5==0 else HAIR,"head")
+# Side locks fall past the jaw to the upper chest.
 for side,sign in [("L",-1),("R",1)]:
-    for j in range(4):
-        x=sign*(0.17+0.025*j)
-        curve_obj("Side hair %s %d"%(side,j),[(sign*0.17,0.02,1.94),(x,0.0,1.82),(sign*(0.22+0.018*j),-0.025,1.54+0.055*j)],0.027,HAIR,"head")
-# Two long, bent jester-like extensions from the crown.
-for side,sign in [("L",-1),("R",1)]:
-    pts=[(0.13*sign,0.035,2.01),(0.27*sign,0.03,2.12),(0.39*sign,0.02,2.06),(0.48*sign,0.01,1.94)]
-    curve_obj("Hornlike hair extension "+side,pts,0.065,HAIR,"head")
-    # paper tags hang from each extension
-    cube("Hanging paper tag "+side,(0.48*sign,-0.005,1.82),(0.075,0.018,0.19),PAPER,"head",0.006)
-    cube("Tag ink mark "+side,(0.48*sign,-0.016,1.82),(0.018,0.006,0.07),EDGE,"head",0.002)
+    for j in range(5):
+        x=sign*(0.16+0.018*j)
+        curve_obj("Long side lock %s %d"%(side,j),[(sign*0.15,0.04,1.98),(x,-0.015,1.78),(sign*(0.22+0.018*j),-0.035,1.47-0.045*j)],0.016 if j%2 else 0.021,HAIR,"head")
+# Back layers create a readable silhouette from side and rear views.
+for i in range(9):
+    x=-0.19+i*0.047
+    curve_obj("Back hair layer %02d"%i,[(x,0.12,1.98),(x*1.12,0.19,1.76),(x*1.18,0.14,1.48-0.025*(i%3))],0.018,HAIR,"head")
 
-# A few rear hair locks for a readable silhouette.
-for i in range(5):
-    x=-0.16+i*0.08
-    curve_obj("Rear hair lock %02d"%i,[(x,0.12,1.96),(x*1.15,0.22,1.82),(x*1.2,0.18,1.62)],0.03,HAIR,"head")
+# Signature twin arched head ornaments. Each rises above the crown, bends outward,
+# then descends beside the head with small aged-paper streamers.
+for side,sign in [("L",-1),("R",1)]:
+    pts=[(0.10*sign,0.035,2.02),(0.16*sign,0.04,2.18),(0.30*sign,0.035,2.25),(0.43*sign,0.025,2.16),(0.48*sign,0.005,1.99),(0.46*sign,-0.015,1.83)]
+    curve_obj("Arched head ornament "+side,pts,0.038,HAIR_HI,"head",4)
+    # Multiple narrow paper strips hang from the descending outer section.
+    for j in range(3):
+        px=sign*(0.455+0.018*j)
+        cube("Hanging paper streamer "+side+" "+str(j),(px,-0.025,1.82-0.055*j),(0.026,0.012,0.18+0.035*(j%2)),PAPER,"head",0.003)
+        cube("Streamer ink "+side+" "+str(j),(px,-0.033,1.82-0.055*j),(0.006,0.004,0.075),EDGE,"head",0.001)
 
 # Animation clips: all parts are bone-driven.
 def make_action(name, length, poses):
