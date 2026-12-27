@@ -107,7 +107,7 @@ for s,side in [(-1,"L"),(1,"R")]:
 # Simple studio.
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.006))
 bpy.context.object.name="Ground"; bpy.context.object.data.materials.append(floor_mat)
-scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"
+scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT"
 scene.render.resolution_x=900; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG"; scene.view_settings.view_transform="Standard"
 scene.view_settings.look="Medium High Contrast"; scene.world.color=(.03,.03,.035)
