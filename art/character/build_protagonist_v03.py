@@ -128,7 +128,7 @@ for name,loc,power,size,color in [("Key",(-3,-4,4),450,3.5,(.78,.82,1)),("Rim",(
     l.rotation_euler=(Vector((0,0,1.1))-l.location).to_track_quat("-Z","Y").to_euler()
 bpy.ops.object.camera_add(location=(2.7,-6.8,2.15));cam=bpy.context.object
 cam.rotation_euler=(Vector((0,0,1.12))-cam.location).to_track_quat("-Z","Y").to_euler();cam.data.type="ORTHO";cam.data.ortho_scale=2.35
-scene.camera=cam;scene.render.engine="BLENDER_EEVEE_NEXT";scene.render.resolution_x=900;scene.render.resolution_y=1100;scene.render.resolution_percentage=100
+scene.camera=cam;scene.render.engine="BLENDER_EEVEE";scene.render.resolution_x=900;scene.render.resolution_y=1100;scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG";scene.view_settings.view_transform="Standard";scene.view_settings.look="Medium High Contrast"
 scene.world.color=(.025,.025,.03)
 for label,location in [("threequarter",(2.7,-6.8,2.15)),("front",(0,-7.5,2.15)),("profile",(7.5,0,2.15))]:
