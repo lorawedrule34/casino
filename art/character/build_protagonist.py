@@ -105,6 +105,9 @@ def curve_obj(name, points, radius, material, bone_name, resolution=3):
     for bp,co in zip(sp.bezier_points,points):
         bp.co=co; bp.handle_left_type="AUTO"; bp.handle_right_type="AUTO"
     ob=bpy.data.objects.new(name,cu); bpy.context.collection.objects.link(ob)
+    bpy.context.view_layer.objects.active=ob; ob.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    ob=bpy.context.object
     return bind(ob,bone_name,material)
 
 # Main robe: shaped, flared silhouette with a raised collar.
