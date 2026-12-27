@@ -79,7 +79,7 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 18)
 	root.add_child(title)
 
-	if not DisplayServer.is_touchscreen_available():
+	if not (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()):
 		return
 
 	var joystick := VirtualJoystick.new()
